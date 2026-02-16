@@ -1,0 +1,52 @@
+Prompt 1: 
+
+I want to create an iOS application called Byteful that acts as a household tool for food management, meal prepping, and health tracking. 
+
+For MVP (minimum viable product) the app will do these functionalities:
+- allow users to keep a log of all produce and groceries that go into their fridge/freezer (identifiable by a tag "fridge", "freezer")
+- have a screen that acts as a virtual AI cookbook that can generate meal ideas using what is logged as present inside your fridge
+    - a subsection of this will be the capability to save recipes
+    - this feature, if you choose to select a meal to make, will automatically remove the items used (can be manually edited if not using recipe suggestions) and save the meal to your history
+- have a basic health tracker tied to a calendar that is aggregated in one statistics screen displaying simple health metrics such as calories consumed, %of food groups eaten, health score etc. per day/week/month etc.
+
+I want to build this application using ReactNative and TypeScript and am open to suggestions for backend frameworks and database integrations such as Supabase that may work best. 
+
+Before we get into building the application lets assume I have nothing but this IDE set up for developing. Please walk me through the steps to get a simulator 
+up and running to help with the development process, or if it is easier to setup expo to test on a physical device. Provide all other possible steps to setup before we
+begin developing this MVP.
+
+Step 1:
+Lets develop a dummy front end UI. To do this, lets fulfill the core requirements.
+
+Screen 1. Create a sign in screen.
+    - This screen will be the welcome login screen. Centered, near the top of the screen, it will show the name Byteful. 
+    Below the name Byteful lets put a horizontal divider line, but in the middle of it make it so that it looks like it a knife is cutting the line in half. 
+    Below that also centered have sign in options using gmail or an apple account. For now though, just create dummy buttons that will navigate into our Landing Screen, Screen 2. 
+    Below that, have rotating fading in and out food puns. Have it centered and for now you can fill it with dummy text.
+
+Screen 2. Create the home landing screen.
+    - This screen will be the one-stop shop for the application. The top of the screen will be your stats for the week. To display this, at the top of the screen have for now
+    4 dummy circles. These circles will act as progress bars. Create them for now with a number with high contrast centered inside the circle. Fill the circles at variable intervals from 
+    bottom to the top based off of the percentage that is displayed via the number in the circle. This will later be dynamic based on data, but for now, lets make it just a set hardcoded number
+    - Below the status/metrics circles div will be another rectangular div that will have your fridge/freezer inventory. Make it so that we have icons for the basic 
+    food groups from the food pyramid, (meat/protein, vegetables, fruits, dairy etc. as well as beverages) with a number in a bubble at the top right of the icon container. 
+    These icons will also act as buttons when navigating to the full inventory screen and automatically set a filter for those items. Additionally add one icon with a sad looking food
+    that will represent most high risk foods that either may expire soon, have been sitting in the fridge for too long, or may even be a meal that has been sitting in 
+    the back of the fridge that you may have forgotten about. Make it so that the high risk items number icon at the top right of the icon container are in red so that it 
+    symbolizes that it needs attention. On the actual inventory screen we will leverage bold red/orange/yellow colors based on the severity of the risk, red being the most at risk, yellow being least, orange in the middle. 
+    Make it a gradient so that based on a percentage we give it the appropriate color value. For now we wont have an algorithm to calculate the severity, but mark it as a to-do and use some hardcoded values just for now.
+    For now, create a dummy inventory that displays 5 main food icons (meat, vegetables, fruit, beverages, and the high risk items). Make all of these icons clickable but also add a Chevron at the top right of the div container to also 
+    navigate to this inventory screen. 
+    - Below this at inventory div, lets add an AI chat bot that can be accept text to generate meals, ask questions about inventory, or health. For now, lets just create a mock input
+    bar and implement the AI later. Have this bar be a smooth rounded bar that has a small circle icon on the right of it with a pizza in the shape of an arrow to symbolize the submission of the prompt. Simple create the
+    dummy component for that now with no real functionality. 
+
+Screen 3. Inventory Screen
+Explained a bit in Screen 2, just create a mock screen for this. We will design it further in future iterations.
+
+Please do all of this with mock data and no real apis for now. Just create a basic UI to visualize the main functionality of this application.
+
+
+Prompt 2. 
+My application is still looking at the index.tsx file under (tabs) as the root screen. Please make the newly created app/index.tsx file the homescreen that leads into the 
+landing home screen that is app/home.tsx which will be tab 1. Then make the inventory screen app/inventory.tsx the 2nd tab.
