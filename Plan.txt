@@ -50,3 +50,29 @@ Please do all of this with mock data and no real apis for now. Just create a bas
 Prompt 2. 
 My application is still looking at the index.tsx file under (tabs) as the root screen. Please make the newly created app/index.tsx file the homescreen that leads into the 
 landing home screen that is app/home.tsx which will be tab 1. Then make the inventory screen app/inventory.tsx the 2nd tab.
+
+Prompt 3.
+I want to enhance the home screen from our first implementation. Firstly, I want to remove the "Home" header at the top and push the "This Week" div to be at the top of the screen. That div 
+with the 4 status circles with numbers in them should be at the top of the screen. 
+
+Below that align both the "Fridge & Freezer" text to be in the same line as the text "This Week" as well as the "AI Cookbook" div.
+
+For the Fridge & Freezer section, update the icon bubbles at the top right to match the exact number of each respective item from the mock data.
+
+For the AI Cookbook section, change it so that the "Ask for meal ideas..." text is a placeholder for a text input field where we will be able to input a prompt for the ai. Make it just a text
+input field that when submitted just closes the keyboard. Also update the submit button to be a pizza that is shaped like a right pointing arrow. Shape this input field to be a rounded text input field
+that spans the whole width of the screen with the same padding as the rest of the divs.
+
+Prompt 4.
+Make it so that the This Week bubbles that has teh percentage numbers in them have the respective categories as text below them. For now mock out a few that would make sense to have in a food
+nutrition app like calories etc. Also add a plus icon at the top right of the div in line with This Week so that you can add another bubble if needed. Make it so that when you click the plus icon 
+a modal pops up allowing you to select which bubbles you want to display. For now create a few mock bubbles that can be interchanged in and out. Make it so that each bubble can be held down, when they are held
+down for a bit a minus sign in a bubble on the top right of the circle will pop up and if clicked on it will hide the bubble. This can be readded back via the plus icon modal flow. Change the fill color
+of the bubble to match that of a stop light. Red for when the number is low, yellow for when we are somewhere around 50% and green for when we are closer to 100%. Make this a gradient and also make it so that 
+the fill color is lighter such that a high contrast number is still visible over it.
+
+Prompt 5. 
+Lets enhance the "This Week" bubbles functionality. First lets add a minor border around the circles so that we can really see that we are filling the circle up to clearly indicate this is a
+status bar like component. Next, lets fix the hold down functionality. Holding it down does display the hide icon however it is being cut off inside the container of the circle. Bring that hide 
+icon outside of the inner container and have it overlap on top of the top right portion of the circle. Also, if any of the circles get held down, toggle an edit mode that will display the hide 
+icon for all of the visible circles. Make it so that any tap outside of that container will hide this edit mode and remove the hide icons. 

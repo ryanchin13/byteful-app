@@ -1,9 +1,14 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
+  Keyboard,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   useColorScheme,
   View,
 } from "react-native";
@@ -12,8 +17,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 
-// Mock data for stats (percentage 0-100)
-const STATS = [72, 58, 85, 41];
+// Mock data for all available stat bubbles
+const ALL_STATS = [
+  { id: "calories", label: "Calories", value: 72 },
+  { id: "protein", label: "Protein", value: 58 },
+  { id: "water", label: "Water", value: 85 },
+  { id: "exercise", label: "Exercise", value: 41 },
+  { id: "sleep", label: "Sleep", value: 65 },
+  { id: "vegetables", label: "Veggies", value: 52 },
+];
 
 // Mock inventory counts by category
 const INVENTORY_COUNTS = {
@@ -24,21 +36,86 @@ const INVENTORY_COUNTS = {
   highRisk: 3,
 };
 
-function ProgressCircle({ value, color }: { value: number; color: string }) {
+// Helper function to get gradient colors based on value
+function getGradientColors(value: number): [string, string] {
+  // Red for low (0%), Yellow for mid (50%), Green for high (100%)
+  if (value <= 33) {
+    // Red gradient - lighter to ensure contrast
+    return ["#fee2e2", "#fca5a5"];
+  } else if (value <= 66) {
+    // Yellow gradient - lighter to ensure contrast
+    return ["#fef3c7", "#fcd34d"];
+  } else {
+    // Green gradient - lighter to ensure contrast
+    return ["#dcfce7", "#86efac"];
+  }
+}
+
+function StatBubble({
+  stat,
+  onRemove,
+  editMode,
+  onEditModeStart,
+}: {
+  stat: (typeof ALL_STATS)[0];
+  onRemove: () => void;
+  editMode: boolean;
+  onEditModeStart: () => void;
+}) {
+  const [isPressed, setIsPressed] = useState(false);
+  const colorScheme = useColorScheme() ?? "light";
+  const colors = Colors[colorScheme];
+  const [gradientStart, gradientEnd] = getGradientColors(stat.value);
+
+  const handleLongPress = () => {
+    onEditModeStart();
+  };
+
   return (
-    <View style={styles.circleOuter}>
-      <View
+    <View style={styles.statBubbleContainer}>
+      <Pressable
+        onLongPress={handleLongPress}
+        onPressIn={() => setIsPressed(true)}
+        onPressOut={() => setIsPressed(false)}
         style={[
-          styles.circleFill,
-          {
-            height: `${value}%`,
-            backgroundColor: color,
-          },
+          styles.circleOuter,
+          { opacity: isPressed ? 0.8 : 1 },
+          { borderColor: colors.text + "40" },
         ]}
-      />
-      <View style={styles.circleInner}>
-        <Text style={styles.circleText}>{value}</Text>
-      </View>
+      >
+        <LinearGradient
+          colors={[gradientStart, gradientEnd]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={[
+            styles.circleFill,
+            {
+              height: `${stat.value}%`,
+            },
+          ]}
+        />
+        <View style={styles.circleInner}>
+          <Text style={[styles.circleText, { color: colors.text }]}>
+            {stat.value}
+          </Text>
+        </View>
+      </Pressable>
+
+      {editMode && (
+        <Pressable
+          style={[
+            styles.removeBubble,
+            { backgroundColor: "#dc2626" },
+          ]}
+          onPress={onRemove}
+        >
+          <Ionicons name="close" size={14} color="#fff" />
+        </Pressable>
+      )}
+
+      <Text style={[styles.bubbleLabel, { color: colors.text }]}>
+        {stat.label}
+      </Text>
     </View>
   );
 }
@@ -83,6 +160,12 @@ export default function HomeScreen() {
   const router = useRouter();
   const colorScheme = useColorScheme() ?? "light";
   const colors = Colors[colorScheme];
+  const [aiInput, setAiInput] = useState("");
+  const [visibleStatIds, setVisibleStatIds] = useState(
+    ALL_STATS.slice(0, 4).map((s) => s.id)
+  );
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editMode, setEditMode] = useState(false);
 
   const goToInventory = (filter?: string) => {
     router.push({
@@ -90,6 +173,28 @@ export default function HomeScreen() {
       params: filter ? { filter } : {},
     });
   };
+
+  const handleSubmit = () => {
+    Keyboard.dismiss();
+    // AI prompt logic will go here
+    setAiInput("");
+  };
+
+  const toggleStatVisibility = (statId: string) => {
+    setVisibleStatIds((prev) =>
+      prev.includes(statId)
+        ? prev.filter((id) => id !== statId)
+        : [...prev, statId]
+    );
+  };
+
+  const removeStatBubble = (statId: string) => {
+    setVisibleStatIds((prev) => prev.filter((id) => id !== statId));
+  };
+
+  const visibleStats = ALL_STATS.filter((stat) =>
+    visibleStatIds.includes(stat.id)
+  );
 
   return (
     <SafeAreaView
@@ -101,16 +206,85 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.statsSection}>
+        <View style={styles.statsSectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             This Week
           </Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.plusButton,
+              { opacity: pressed ? 0.6 : 1 },
+            ]}
+            onPress={() => setModalVisible(true)}
+          >
+            <Ionicons name="add" size={24} color={colors.tint} />
+          </Pressable>
+        </View>
+
+        <Pressable
+          style={styles.statsRowContainer}
+          onPress={() => editMode && setEditMode(false)}
+        >
           <View style={styles.statsRow}>
-            {STATS.map((value, i) => (
-              <ProgressCircle key={i} value={value} color={colors.tint} />
+            {visibleStats.map((stat) => (
+              <StatBubble
+                key={stat.id}
+                stat={stat}
+                onRemove={() => removeStatBubble(stat.id)}
+                editMode={editMode}
+                onEditModeStart={() => setEditMode(true)}
+              />
             ))}
           </View>
-        </View>
+        </Pressable>
+
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={modalVisible}
+          onRequestClose={() => setModalVisible(false)}
+        >
+          <View style={[styles.modalOverlay, { backgroundColor: colors.text + "40" }]}>
+            <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
+              <View style={styles.modalHeader}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>
+                  Select Metrics
+                </Text>
+                <Pressable onPress={() => setModalVisible(false)}>
+                  <Ionicons name="close" size={24} color={colors.text} />
+                </Pressable>
+              </View>
+
+              <ScrollView style={styles.modalScroll}>
+                {ALL_STATS.map((stat) => (
+                  <Pressable
+                    key={stat.id}
+                    style={[
+                      styles.modalOption,
+                      {
+                        backgroundColor: visibleStatIds.includes(stat.id)
+                          ? colors.tint + "20"
+                          : "transparent",
+                      },
+                    ]}
+                    onPress={() => toggleStatVisibility(stat.id)}
+                  >
+                    <Text style={[styles.modalOptionText, { color: colors.text }]}>
+                      {stat.label}
+                    </Text>
+                    {visibleStatIds.includes(stat.id) && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color={colors.tint}
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
 
         <View
           style={[styles.inventorySection, { borderColor: colors.text + "20" }]}
@@ -166,19 +340,26 @@ export default function HomeScreen() {
           <View
             style={[styles.aiInputBar, { backgroundColor: colors.text + "15" }]}
           >
-            <Text style={[styles.aiPlaceholder, { color: colors.text + "99" }]}>
-              Ask for meal ideas, inventory help, or health tips...
-            </Text>
-            <View
+            <TextInput
+              style={[styles.aiInput, { color: colors.text }]}
+              placeholder="Ask for meal ideas, inventory help, or health tips..."
+              placeholderTextColor={colors.text + "99"}
+              value={aiInput}
+              onChangeText={setAiInput}
+              onSubmitEditing={handleSubmit}
+              returnKeyType="send"
+            />
+            <Pressable
               style={[styles.submitButton, { backgroundColor: colors.tint }]}
+              onPress={handleSubmit}
             >
               <MaterialCommunityIcons
-                name="food"
+                name="pizza"
                 size={20}
                 color="#fff"
-                style={{ transform: [{ rotate: "-45deg" }] }}
+                style={{ transform: [{ rotate: "-90deg" }] }}
               />
-            </View>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -194,21 +375,37 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
+    paddingHorizontal: 16,
     paddingBottom: 40,
   },
-  statsSection: {
-    marginBottom: 24,
+  statsSectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  plusButton: {
+    padding: 4,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: "600",
-    marginBottom: 12,
+  },
+  statsRowContainer: {
+    flex: 1,
   },
   statsRow: {
     flexDirection: "row",
     justifyContent: "space-around",
     gap: 12,
+    marginBottom: 24,
+    flexWrap: "wrap",
+  },
+  statBubbleContainer: {
+    alignItems: "center",
+    width: "22%",
+    minWidth: 70,
+    position: "relative",
   },
   circleOuter: {
     width: 64,
@@ -217,6 +414,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "rgba(0,0,0,0.08)",
     justifyContent: "flex-end",
+    borderWidth: 2,
+    marginBottom: 8,
+    borderColor: "rgb(255, 255, 255)",
   },
   circleFill: {
     position: "absolute",
@@ -224,6 +424,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     minHeight: 2,
+    width: "100%",
   },
   circleInner: {
     ...StyleSheet.absoluteFillObject,
@@ -233,13 +434,65 @@ const styles = StyleSheet.create({
   circleText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#fff",
-    textShadowColor: "rgba(0,0,0,0.3)",
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 2,
+    textShadowColor: "rgba(0,0,0,0.2)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
+  bubbleLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+    textAlign: "center",
+  },
+  removeBubble: {
+    position: "absolute",
+    top: -8,
+    right: -8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: "80%",
+    paddingTop: 16,
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  modalScroll: {
+    maxHeight: "100%",
+  },
+  modalOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  modalOptionText: {
+    fontSize: 16,
+    fontWeight: "500",
   },
   inventorySection: {
-    padding: 16,
     borderRadius: 12,
     borderWidth: 1,
     marginBottom: 24,
@@ -279,7 +532,7 @@ const styles = StyleSheet.create({
   countText: {
     fontSize: 11,
     fontWeight: "bold",
-    color: "#fff",
+    color: "#000000",
   },
   foodIconContainer: {
     width: 56,
@@ -290,7 +543,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   aiSection: {
-    padding: 16,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -301,6 +553,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
+  },
+  aiInput: {
+    flex: 1,
+    fontSize: 14,
+    padding: 0,
   },
   aiPlaceholder: {
     flex: 1,
